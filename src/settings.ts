@@ -33,6 +33,7 @@ export interface AppSettings {
   language: "zh-CN" | "zh-TW" | "en";
   theme: string;
   mode: "wysiwyg" | "source";
+  recentFiles: string[];
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -65,6 +66,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   language: "zh-CN",
   theme: "github",
   mode: "wysiwyg",
+  recentFiles: [],
 };
 
 const SETTINGS_KEY = "mdnote-settings-v1";

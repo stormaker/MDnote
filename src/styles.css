@@ -460,7 +460,30 @@ body.sidebar-collapsed .titlebar {
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 42vw;
-  pointer-events: none;
+  pointer-events: auto;
+  -webkit-app-region: no-drag;
+  cursor: text;
+  padding: 2px 8px;
+  border-radius: 5px;
+}
+
+.doc-title:hover {
+  background: var(--bg-hover);
+}
+
+.doc-title-input {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  padding: 2px 8px;
+  text-align: center;
+  outline: none;
+  min-width: 160px;
+  max-width: 360px;
+  -webkit-app-region: no-drag;
 }
 
 .doc-title .dirty-dot {

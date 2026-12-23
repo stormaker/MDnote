@@ -76,6 +76,56 @@ pub fn run() {
                 ],
             )?;
 
+            // Build "最近打开" submenu from persisted settings.json
+            let mut recent_items: Vec<Box<dyn tauri::menu::IsMenuItem<tauri::Wry>>> = Vec::new();
+            let recent_paths: Vec<String> = commands::settings_commands::settings_load()
+                .ok()
+                .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
+                .and_then(|v| v.get("recentFiles").cloned())
+                .and_then(|arr| arr.as_array().cloned())
+                .map(|arr| {
+                    arr.into_iter()
+                        .filter_map(|x| x.as_str().map(|s| s.to_string()))
+                        .take(10)
+                        .collect()
+                })
+                .unwrap_or_default();
+            if recent_paths.is_empty() {
+                recent_items.push(Box::new(MenuItem::with_id(
+                    app,
+                    "menu-recent-empty",
+                    "（无最近文件）",
+                    false,
+                    None::<&str>,
+                )?));
+            } else {
+                for p in recent_paths {
+                    let label = std::path::Path::new(&p)
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or(&p)
+                        .to_string();
+                    recent_items.push(Box::new(MenuItem::with_id(
+                        app,
+                        format!("menu-recent:{}", p),
+                        label,
+                        true,
+                        None::<&str>,
+                    )?));
+                }
+                recent_items.push(Box::new(PredefinedMenuItem::separator(app)?));
+                recent_items.push(Box::new(MenuItem::with_id(
+                    app,
+                    "menu-recent-clear",
+                    "清除菜单",
+                    true,
+                    None::<&str>,
+                )?));
+            }
+            let recent_refs: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> =
+                recent_items.iter().map(|b| b.as_ref()).collect();
+            let recent_submenu = Submenu::with_items(app, "最近打开", true, &recent_refs)?;
+
             let file_menu = Submenu::with_items(
                 app,
                 "文件",
@@ -84,6 +134,7 @@ pub fn run() {
                     &new_item,
                     &open_item,
                     &open_folder_item,
+                    &recent_submenu,
                     &PredefinedMenuItem::separator(app)?,
                     &save_item,
                     &save_as_item,

@@ -223,6 +223,100 @@ function showToast(msg: string, isError = false): void {
   }, isError ? 5000 : 3000);
 }
 
+function startInlineRename(): void {
+  const titleEl = document.getElementById("doc-title");
+  if (!titleEl || titleEl.querySelector("input")) return;
+  const currentName = state.currentPath ? baseName(state.currentPath) : t().untitled;
+  const initialVal = state.currentPath ? stripExt(currentName) : "";
+
+  const input = document.createElement("input");
+  input.type = "text";
+  input.className = "doc-title-input";
+  input.value = initialVal;
+  input.placeholder = t().untitled;
+
+  titleEl.innerHTML = "";
+  titleEl.appendChild(input);
+  input.focus();
+  input.select();
+
+  let done = false;
+  const finish = async (commit: boolean) => {
+    if (done) return;
+    done = true;
+    const raw = input.value.trim();
+    if (!commit || !raw) {
+      updateTitleAndBadge();
+      return;
+    }
+    const ext = appSettings.defaultExtension || ".md";
+    const finalName = /\.[A-Za-z0-9]+$/.test(raw) ? raw : `${raw}${ext}`;
+    if (state.currentPath) {
+      if (finalName === baseName(state.currentPath)) {
+        updateTitleAndBadge();
+        return;
+      }
+      try {
+        const oldPath = state.currentPath;
+        const newPath = await bridge.renameEntry(oldPath, finalName);
+        state.currentPath = newPath;
+        if (appSettings.keepRecentHistory) {
+          appSettings.recentFiles = [
+            newPath,
+            ...appSettings.recentFiles.filter((p) => p !== oldPath && p !== newPath),
+          ].slice(0, 10);
+          saveSettings(appSettings);
+        }
+        await bridge.watchFile(newPath);
+        if (state.currentFolder) await refreshFolderTree();
+        updateTitleAndBadge();
+        showToast(`${finalName}`);
+      } catch (err) {
+        updateTitleAndBadge();
+        showToast(String(err), true);
+      }
+    } else if (state.currentFolder) {
+      try {
+        const target = `${state.currentFolder.replace(/\/$/, "")}/${finalName}`;
+        await bridge.writeFile(target, state.content);
+        state.currentPath = target;
+        state.savedContent = state.content;
+        localStorage.removeItem(DRAFT_KEY);
+        await bridge.watchFile(target);
+        await refreshFolderTree();
+        updateTitleAndBadge();
+        showToast(`${finalName}`);
+      } catch (err) {
+        updateTitleAndBadge();
+        showToast(String(err), true);
+      }
+    } else {
+      const picked = await bridge.saveMarkdownDialog(finalName);
+      if (picked) {
+        await bridge.writeFile(picked, state.content);
+        state.currentPath = picked;
+        state.savedContent = state.content;
+        localStorage.removeItem(DRAFT_KEY);
+        await bridge.watchFile(picked);
+        updateTitleAndBadge();
+      } else {
+        updateTitleAndBadge();
+      }
+    }
+  };
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      void finish(true);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      void finish(false);
+    }
+  });
+  input.addEventListener("blur", () => void finish(true));
+}
+
 function updateTitleAndBadge(): void {
   const name = baseName(state.currentPath);
   const dirty = isDirty();
@@ -623,6 +717,11 @@ async function openFileByPath(path: string): Promise<void> {
     state.currentPath = info.path;
     state.content = info.content;
     state.savedContent = info.content;
+    if (appSettings.keepRecentHistory) {
+      const next = [info.path, ...appSettings.recentFiles.filter((p) => p !== info.path)].slice(0, 10);
+      appSettings.recentFiles = next;
+      saveSettings(appSettings);
+    }
     editor.setValue(info.content);
     renderPreview();
     updateTitleAndBadge();
@@ -1464,6 +1563,7 @@ function bindEvents(): void {
     });
   });
 
+  document.getElementById("doc-title")?.addEventListener("dblclick", () => startInlineRename());
   document.getElementById("btn-sidebar")?.addEventListener("click", () => toggleSidebar());
   document.getElementById("btn-sidebar-collapse")?.addEventListener("click", () => toggleSidebar(false));
   document.getElementById("btn-open-folder-foot")?.addEventListener("click", () => void openFolder());
@@ -1654,6 +1754,16 @@ function bindEvents(): void {
 
   // Tauri native events
   void bridge.onMenuAction((actionId) => {
+    if (actionId.startsWith("menu-recent:")) {
+      void openFileByPath(actionId.slice("menu-recent:".length));
+      return;
+    }
+    if (actionId === "menu-recent-clear") {
+      appSettings.recentFiles = [];
+      saveSettings(appSettings);
+      showToast("已清除最近打开记录");
+      return;
+    }
     if (actionId.startsWith("menu-theme:")) {
       applyTheme(actionId.slice("menu-theme:".length));
       return;
