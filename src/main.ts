@@ -1718,7 +1718,10 @@ function init(): void {
       state.content = savedDraft;
       state.savedContent = savedDraft;
     }
-  } else if (appSettings.startupBehavior === "new") {
+  } else if (appSettings.startupBehavior === "welcome") {
+    state.content = WELCOME_MARKDOWN;
+    state.savedContent = WELCOME_MARKDOWN;
+  } else {
     state.content = "";
     state.savedContent = "";
   }

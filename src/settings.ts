@@ -36,7 +36,7 @@ export interface AppSettings {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  startupBehavior: "restore",
+  startupBehavior: "new",
   outlineCollapsible: true,
   defaultExtension: ".md",
   liveSaveEnabled: true,
