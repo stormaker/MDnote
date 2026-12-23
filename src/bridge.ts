@@ -203,6 +203,16 @@ export const bridge = {
     }
   },
 
+  async destroyWindow(): Promise<void> {
+    await getCurrentWindow().destroy();
+  },
+
+  onCloseRequested(cb: (prevent: () => void) => void | Promise<void>): Promise<UnlistenFn> {
+    return getCurrentWindow().onCloseRequested((event) => {
+      return cb(() => event.preventDefault());
+    });
+  },
+
   async getPendingOpenFile(): Promise<string | null> {
     return invoke<string | null>("get_pending_open_file");
   },

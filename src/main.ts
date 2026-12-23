@@ -1203,6 +1203,25 @@ function buildShell(): void {
 
     <div class="toast" id="toast"></div>
 
+    <!-- Unsaved changes confirmation dialog on window close -->
+    <div class="modal-backdrop hidden" id="close-confirm-modal">
+      <div class="modal" style="width:400px">
+        <div class="modal-header">
+          <span id="close-confirm-title">是否保存更改？</span>
+        </div>
+        <div class="modal-body" style="gap:16px">
+          <div class="prefs-hint" id="close-confirm-desc" style="font-size:12.5px;margin:0;color:var(--text)">
+            当前文档有尚未保存的内容，关闭前是否保存？
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px">
+            <button class="btn btn-outline" id="btn-close-discard">不保存</button>
+            <button class="btn btn-outline" id="btn-close-cancel">取消</button>
+            <button class="btn btn-primary" id="btn-close-save">保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Preferences Modal (macOS style matching user reference) -->
     <div class="modal-backdrop hidden" id="prefs-modal">
       <div class="prefs-modal">
@@ -1803,6 +1822,64 @@ function bindEvents(): void {
       case "menu-zoom-out": adjustFontSize(-1); break;
       case "menu-zoom-reset": resetFontSize(); break;
       case "menu-toggle-focus": toggleFocusMode(); break;
+    }
+  });
+
+  let allowImmediateClose = false;
+  const hideCloseConfirm = () => {
+    document.getElementById("close-confirm-modal")?.classList.add("hidden");
+  };
+  const showCloseConfirm = () => {
+    const lang = appSettings.language;
+    const titleEl = document.getElementById("close-confirm-title");
+    const descEl = document.getElementById("close-confirm-desc");
+    const discardBtn = document.getElementById("btn-close-discard");
+    const cancelBtn = document.getElementById("btn-close-cancel");
+    const saveBtn = document.getElementById("btn-close-save");
+    if (lang === "en") {
+      if (titleEl) titleEl.textContent = "Save changes?";
+      if (descEl) descEl.textContent = "Your document has unsaved changes. Save before closing?";
+      if (discardBtn) discardBtn.textContent = "Don't Save";
+      if (cancelBtn) cancelBtn.textContent = "Cancel";
+      if (saveBtn) saveBtn.textContent = "Save";
+    } else if (lang === "zh-TW") {
+      if (titleEl) titleEl.textContent = "是否儲存變更？";
+      if (descEl) descEl.textContent = "目前文件有尚未儲存的內容，關閉前是否儲存？";
+      if (discardBtn) discardBtn.textContent = "不儲存";
+      if (cancelBtn) cancelBtn.textContent = "取消";
+      if (saveBtn) saveBtn.textContent = "儲存";
+    } else {
+      if (titleEl) titleEl.textContent = "是否保存更改？";
+      if (descEl) descEl.textContent = "当前文档有尚未保存的内容，关闭前是否保存？";
+      if (discardBtn) discardBtn.textContent = "不保存";
+      if (cancelBtn) cancelBtn.textContent = "取消";
+      if (saveBtn) saveBtn.textContent = "保存";
+    }
+    document.getElementById("close-confirm-modal")?.classList.remove("hidden");
+  };
+
+  document.getElementById("btn-close-cancel")?.addEventListener("click", hideCloseConfirm);
+  document.getElementById("btn-close-discard")?.addEventListener("click", () => {
+    allowImmediateClose = true;
+    hideCloseConfirm();
+    void bridge.destroyWindow();
+  });
+  document.getElementById("btn-close-save")?.addEventListener("click", async () => {
+    const ok = await saveFile(false);
+    if (ok) {
+      allowImmediateClose = true;
+      hideCloseConfirm();
+      void bridge.destroyWindow();
+    }
+  });
+
+  void bridge.onCloseRequested((prevent) => {
+    if (allowImmediateClose) return;
+    const hasUnsavedInput =
+      isDirty() && (Boolean(state.currentPath) || state.content.trim().length > 0);
+    if (hasUnsavedInput) {
+      prevent();
+      showCloseConfirm();
     }
   });
 

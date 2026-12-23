@@ -5,7 +5,6 @@ import {
   lineNumbers,
   highlightActiveLine,
   drawSelection,
-  placeholder,
 } from "@codemirror/view";
 import {
   defaultKeymap,
@@ -49,7 +48,6 @@ export class MarkdownEditor {
         drawSelection(),
         bracketMatching(),
         history(),
-        placeholder("开始使用 Markdown 写作…"),
         markdown({ base: markdownLanguage, codeLanguages: languages }),
         syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
         this.liveCompartment.of(initialWysiwyg ? wysiwygLivePreview : []),

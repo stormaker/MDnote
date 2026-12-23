@@ -8,6 +8,8 @@
     "core:event:default",
     "core:window:default",
     "core:window:allow-set-title",
+    "core:window:allow-destroy",
+    "core:window:allow-close",
     "dialog:default"
   ]
 }
