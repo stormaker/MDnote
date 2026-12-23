@@ -1,0 +1,46 @@
+import {
+  Close,
+  Code,
+  Down,
+  Edit,
+  ExpandLeft,
+  Export,
+  FileCode,
+  FileText,
+  FolderOpen,
+  LeftBar,
+  List,
+  Picture,
+  Right,
+  Search,
+  SettingConfig,
+  Theme,
+} from "@icon-park/svg";
+
+const base = (size: number) => ({
+  theme: "outline" as const,
+  size,
+  fill: "currentColor",
+  strokeWidth: 3.5,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+});
+
+export const icons = {
+  file: (size = 15) => FileText(base(size)),
+  outline: (size = 15) => List(base(size)),
+  search: (size = 15) => Search(base(size)),
+  sidebar: (size = 15) => LeftBar(base(size)),
+  collapse: (size = 15) => ExpandLeft(base(size)),
+  code: (size = 15) => Code(base(size)),
+  edit: (size = 15) => Edit(base(size)),
+  image: (size = 15) => Picture(base(size)),
+  markdown: (size = 15) => FileCode(base(size)),
+  exportDoc: (size = 15) => Export(base(size)),
+  theme: (size = 15) => Theme(base(size)),
+  settings: (size = 15) => SettingConfig(base(size)),
+  folder: (size = 14) => FolderOpen(base(size)),
+  close: (size = 14) => Close(base(size)),
+  right: (size = 12) => Right(base(size)),
+  down: (size = 12) => Down(base(size)),
+};
