@@ -281,10 +281,12 @@ function populateThemeSelect(): void {
   select.value = state.theme;
 }
 
-function applyTheme(theme: ThemeId): void {
+function applyTheme(theme: ThemeId, persist = true): void {
   state.theme = theme;
-  appSettings.theme = theme;
-  saveSettings(appSettings);
+  if (persist) {
+    appSettings.theme = theme;
+    saveSettings(appSettings);
+  }
   const custom = getActiveCustomTheme();
   document.body.setAttribute("data-theme", custom ? "github" : theme);
   localStorage.setItem("mdnote-theme", theme);
@@ -337,10 +339,12 @@ async function importCustomTheme(): Promise<void> {
   }
 }
 
-function applyMode(mode: ViewMode): void {
+function applyMode(mode: ViewMode, persist = true): void {
   state.mode = mode;
-  appSettings.mode = mode;
-  saveSettings(appSettings);
+  if (persist) {
+    appSettings.mode = mode;
+    saveSettings(appSettings);
+  }
   document.body.setAttribute("data-mode", mode);
   localStorage.setItem("mdnote-mode", mode);
   if (editor) {
@@ -1716,26 +1720,16 @@ function bindEvents(): void {
 }
 
 function init(): void {
-  if (appSettings.startupBehavior === "restore") {
-    const savedDraft = localStorage.getItem(DRAFT_KEY);
-    if (savedDraft && savedDraft.trim().length > 0) {
-      state.content = savedDraft;
-      state.savedContent = savedDraft;
-    }
-  } else if (appSettings.startupBehavior === "welcome") {
-    state.content = WELCOME_MARKDOWN;
-    state.savedContent = WELCOME_MARKDOWN;
-  } else {
-    state.content = "";
-    state.savedContent = "";
-  }
+  // Always boot blank first; never let stale localStorage overwrite disk settings.json
+  state.content = "";
+  state.savedContent = "";
 
   buildShell();
   setLocale(appSettings.language);
   applySettingsToUI();
   applyI18nToShell();
-  applyTheme(state.theme);
-  applyMode(state.mode);
+  applyTheme(state.theme, false);
+  applyMode(state.mode, false);
   if (appSettings.focusModeDefault) {
     document.body.classList.add("focus-mode");
     state.focusMode = true;
@@ -1767,8 +1761,26 @@ function init(): void {
     setLocale(disk.language);
     applySettingsToUI();
     applyI18nToShell();
-    if (disk.theme && disk.theme !== state.theme) applyTheme(disk.theme);
-    if (disk.mode && disk.mode !== state.mode) applyMode(disk.mode);
+    if (disk.theme && disk.theme !== state.theme) applyTheme(disk.theme, false);
+    if (disk.mode && disk.mode !== state.mode) applyMode(disk.mode, false);
+    if (!state.currentPath && !state.content) {
+      if (disk.startupBehavior === "restore") {
+        const savedDraft = localStorage.getItem(DRAFT_KEY);
+        if (savedDraft && savedDraft.trim().length > 0) {
+          state.content = savedDraft;
+          state.savedContent = savedDraft;
+          editor.setValue(savedDraft);
+          renderPreview();
+          updateTitleAndBadge();
+        }
+      } else if (disk.startupBehavior === "welcome") {
+        state.content = WELCOME_MARKDOWN;
+        state.savedContent = WELCOME_MARKDOWN;
+        editor.setValue(WELCOME_MARKDOWN);
+        renderPreview();
+        updateTitleAndBadge();
+      }
+    }
   });
   void bridge.getPendingOpenFile().then((pending) => {
     if (pending) void openFileByPath(pending);
