@@ -203,6 +203,14 @@ export const bridge = {
     }
   },
 
+  async getPendingOpenFile(): Promise<string | null> {
+    return invoke<string | null>("get_pending_open_file");
+  },
+
+  onOpenFilePath(cb: (path: string) => void): Promise<UnlistenFn> {
+    return listen<string>("open-file-path", (event) => cb(event.payload));
+  },
+
   onMenuAction(cb: (actionId: string) => void): Promise<UnlistenFn> {
     return listen<string>("menu-action", (event) => cb(event.payload));
   },

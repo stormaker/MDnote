@@ -1,6 +1,6 @@
 [package]
 name = "mdnote"
-version = "0.1.0"
+version = "0.1.1"
 description = "MDnote desktop Markdown reader and editor (TypeScript + Rust)"
 authors = ["MDnote"]
 edition = "2021"

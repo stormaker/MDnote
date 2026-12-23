@@ -1692,6 +1692,10 @@ function bindEvents(): void {
     }
   });
 
+  void bridge.onOpenFilePath((filePath) => {
+    void openFileByPath(filePath);
+  });
+
   void bridge.onFileDrop((paths) => {
     const mdPath = paths.find((p) => /\.(md|markdown|mmd|mdown|mkd|txt|rmd|qmd|mdx)$/i.test(p));
     if (mdPath) void openFileByPath(mdPath);
@@ -1765,6 +1769,9 @@ function init(): void {
     applyI18nToShell();
     if (disk.theme && disk.theme !== state.theme) applyTheme(disk.theme);
     if (disk.mode && disk.mode !== state.mode) applyMode(disk.mode);
+  });
+  void bridge.getPendingOpenFile().then((pending) => {
+    if (pending) void openFileByPath(pending);
   });
 }
 

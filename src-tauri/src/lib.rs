@@ -12,14 +12,23 @@ use commands::theme_commands::{
 };
 use commands::settings_commands::{settings_get_path, settings_load, settings_save};
 use commands::watcher_commands::{unwatch_file, watch_file, watch_note_local_write, WatcherState};
+use std::sync::Mutex;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
-use tauri::Emitter;
+use tauri::{Emitter, Manager};
+
+struct PendingOpenFile(Mutex<Option<String>>);
+
+#[tauri::command]
+fn get_pending_open_file(state: tauri::State<'_, PendingOpenFile>) -> Option<String> {
+    state.0.lock().ok().and_then(|mut g| g.take())
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(WatcherState::default())
+        .manage(PendingOpenFile(Mutex::new(None)))
         .setup(|app| {
             let new_item = MenuItem::with_id(app, "menu-new", "新建文档", true, Some("CmdOrCtrl+N"))?;
             let open_item =
@@ -270,7 +279,25 @@ pub fn run() {
             settings_get_path,
             settings_load,
             settings_save,
+            get_pending_open_file,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running MDnote");
+        .build(tauri::generate_context!())
+        .expect("error while building MDnote");
+
+    app.run(|app_handle, event| {
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Opened { urls } = event {
+            if let Some(url) = urls.first() {
+                if let Ok(path) = url.to_file_path() {
+                    let path_str = path.to_string_lossy().to_string();
+                    if let Some(pending) = app_handle.try_state::<PendingOpenFile>() {
+                        if let Ok(mut g) = pending.0.lock() {
+                            *g = Some(path_str.clone());
+                        }
+                    }
+                    let _ = app_handle.emit("open-file-path", &path_str);
+                }
+            }
+        }
+    });
 }
