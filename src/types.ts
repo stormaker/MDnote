@@ -1,6 +1,6 @@
 export type ThemeId = string; // built-in ("github" | "newsprint" | "night") or "custom:<name>"
-export type ViewMode = "wysiwyg" | "source";
-export type SidebarTab = "files" | "outline" | "search";
+export type ViewMode = "wysiwyg" | "source" | "read";
+export type SidebarTab = "files" | "recent" | "outline" | "search";
 
 export interface CustomThemeInfo {
   id: string;

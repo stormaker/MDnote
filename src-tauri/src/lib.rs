@@ -192,6 +192,8 @@ pub fn run() {
                 MenuItem::with_id(app, "menu-mode-wysiwyg", "所见即所得模式", true, None::<&str>)?;
             let mode_source_item =
                 MenuItem::with_id(app, "menu-mode-source", "源代码模式", true, Some("CmdOrCtrl+/"))?;
+            let mode_read_item =
+                MenuItem::with_id(app, "menu-mode-read", "只读阅读模式", true, None::<&str>)?;
             let zoom_in_item =
                 MenuItem::with_id(app, "menu-zoom-in", "放大字体", true, Some("CmdOrCtrl+="))?;
             let zoom_out_item =
@@ -218,6 +220,7 @@ pub fn run() {
                     &PredefinedMenuItem::separator(app)?,
                     &mode_wysiwyg_item,
                     &mode_source_item,
+                    &mode_read_item,
                     &PredefinedMenuItem::separator(app)?,
                     &zoom_in_item,
                     &zoom_out_item,

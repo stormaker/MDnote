@@ -1,7 +1,7 @@
 {
   "name": "mdnote",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Desktop Markdown reader and editor built with TypeScript + Rust (Tauri v2)",
   "type": "module",
   "scripts": {
@@ -22,12 +22,14 @@
     "@tauri-apps/api": "^2.2.0",
     "@tauri-apps/plugin-dialog": "^2.2.0",
     "@types/katex": "^0.16.8",
+    "bpmn-js": "^18.33.1",
     "dompurify": "^3.2.2",
     "highlight.js": "^11.10.0",
     "katex": "^0.19.1",
     "markdown-it": "^14.1.0",
     "markdown-it-footnote": "^4.0.0",
-    "markdown-it-task-lists": "^2.1.1"
+    "markdown-it-task-lists": "^2.1.1",
+    "mermaid": "^13.0.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.2.0",

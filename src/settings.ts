@@ -34,6 +34,7 @@ export interface AppSettings {
   theme: string;
   mode: "wysiwyg" | "source";
   recentFiles: string[];
+  lastFolder: string;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -67,6 +68,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   theme: "github",
   mode: "wysiwyg",
   recentFiles: [],
+  lastFolder: "",
 };
 
 const SETTINGS_KEY = "mdnote-settings-v1";

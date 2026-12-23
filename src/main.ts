@@ -7,6 +7,7 @@ import { buildStandaloneHtml, countWords, renderMarkdown } from "./markdown";
 import { WELCOME_MARKDOWN } from "./sample";
 import { icons } from "./icons";
 import { setLocale, t, type Locale } from "./i18n";
+import { closeDiagramLightbox } from "./diagramModal";
 import {
   getCachedSettingsPath,
   loadSettings,
@@ -82,6 +83,7 @@ function applyI18nToShell(): void {
     if (el) el.title = text;
   };
   setText('[data-sidebar-tab="files"] span', m.tabFiles);
+  setText('[data-sidebar-tab="recent"] span', appSettings.language === "en" ? "Recent" : "最近");
   setText('[data-sidebar-tab="outline"] span', m.tabOutline);
   setText('[data-sidebar-tab="search"] span', m.tabSearch);
   setText('#btn-open-folder-foot span', m.openFolder);
@@ -436,16 +438,21 @@ async function importCustomTheme(): Promise<void> {
 function applyMode(mode: ViewMode, persist = true): void {
   state.mode = mode;
   if (persist) {
-    appSettings.mode = mode;
+    appSettings.mode = mode === "read" ? "wysiwyg" : mode;
     saveSettings(appSettings);
   }
   document.body.setAttribute("data-mode", mode);
   localStorage.setItem("mdnote-mode", mode);
   if (editor) {
-    editor.setWysiwygMode(mode === "wysiwyg");
+    editor.setWysiwygMode(mode !== "source");
+    editor.setReadOnly(mode === "read");
+    // Force decoration refresh so active line folds/unfolds immediately
+    editor.view.dispatch({ selection: editor.view.state.selection });
   }
   const sourceBtn = document.getElementById("btn-toggle-source");
   sourceBtn?.classList.toggle("active", mode === "source");
+  const readBtn = document.getElementById("btn-toggle-read");
+  readBtn?.classList.toggle("active", mode === "read");
 }
 
 function toggleSidebar(force?: boolean): void {
@@ -646,6 +653,44 @@ function renderSidebarBody(): void {
     return;
   }
 
+  if (state.sidebarTab === "recent") {
+    const title = document.createElement("span");
+    title.textContent = appSettings.language === "en" ? `Recent (${appSettings.recentFiles.length})` : `最近打开 (${appSettings.recentFiles.length})`;
+    const clearBtn = document.createElement("button");
+    clearBtn.className = "btn";
+    clearBtn.textContent = appSettings.language === "en" ? "Clear" : "清除";
+    clearBtn.addEventListener("click", () => {
+      appSettings.recentFiles = [];
+      saveSettings(appSettings);
+      renderSidebarBody();
+    });
+    header.appendChild(title);
+    if (appSettings.recentFiles.length > 0) header.appendChild(clearBtn);
+
+    if (appSettings.recentFiles.length === 0) {
+      body.innerHTML = `<div class="empty-hint">${appSettings.language === "en" ? "No recent files" : "暂无最近打开的文件"}</div>`;
+      return;
+    }
+
+    for (const filePath of appSettings.recentFiles) {
+      const row = document.createElement("div");
+      row.className = "recent-item";
+      if (filePath === state.currentPath) row.classList.add("active");
+      const nameDiv = document.createElement("div");
+      nameDiv.className = "recent-name";
+      nameDiv.textContent = baseName(filePath);
+      const dirDiv = document.createElement("div");
+      dirDiv.className = "recent-dir";
+      dirDiv.textContent = dirName(filePath) || "";
+      row.title = filePath;
+      row.appendChild(nameDiv);
+      row.appendChild(dirDiv);
+      row.addEventListener("click", () => void openFileByPath(filePath));
+      body.appendChild(row);
+    }
+    return;
+  }
+
   if (state.sidebarTab === "outline") {
     const title = document.createElement("span");
     title.textContent = `${t().outlineTitle} (${state.outline.length})`;
@@ -725,10 +770,13 @@ async function openFileByPath(path: string): Promise<void> {
     editor.setValue(info.content);
     renderPreview();
     updateTitleAndBadge();
-    if (!state.currentFolder) {
-      state.currentFolder = dirName(info.path);
+    const parentDir = dirName(info.path);
+    if (parentDir && (!state.currentFolder || !info.path.startsWith(state.currentFolder))) {
+      state.currentFolder = parentDir;
+      appSettings.lastFolder = parentDir;
+      saveSettings(appSettings);
       await refreshFolderTree();
-    } else if (state.sidebarTab === "files") {
+    } else if (state.sidebarTab === "files" || state.sidebarTab === "recent") {
       renderSidebarBody();
     }
     await bridge.watchFile(info.path);
@@ -757,6 +805,8 @@ async function openFolder(): Promise<void> {
   const folder = await bridge.openFolderDialog();
   if (!folder) return;
   state.currentFolder = folder;
+  appSettings.lastFolder = folder;
+  saveSettings(appSettings);
   state.sidebarTab = "files";
   toggleSidebar(true);
   await refreshFolderTree();
@@ -1041,9 +1091,10 @@ function buildShell(): void {
           <button class="btn sidebar-collapse-btn" id="btn-sidebar-collapse" title="收起侧边栏 (⇧⌘L)">${icons.collapse(15)}</button>
         </div>
         <div class="sidebar-tabs">
-          <button class="sidebar-tab" data-sidebar-tab="files" title="文件">${icons.file(14)}<span>文件</span></button>
-          <button class="sidebar-tab active" data-sidebar-tab="outline" title="大纲">${icons.outline(14)}<span>大纲</span></button>
-          <button class="sidebar-tab" data-sidebar-tab="search" title="搜索">${icons.search(14)}<span>搜索</span></button>
+          <button class="sidebar-tab" data-sidebar-tab="files" title="文件">${icons.file(13)}<span>文件</span></button>
+          <button class="sidebar-tab" data-sidebar-tab="recent" title="最近">${icons.recent(13)}<span>最近</span></button>
+          <button class="sidebar-tab active" data-sidebar-tab="outline" title="大纲">${icons.outline(13)}<span>大纲</span></button>
+          <button class="sidebar-tab" data-sidebar-tab="search" title="搜索">${icons.search(13)}<span>搜索</span></button>
         </div>
         <div class="sidebar-header" id="sidebar-header"></div>
         <div class="sidebar-body" id="sidebar-body"></div>
@@ -1072,6 +1123,7 @@ function buildShell(): void {
           <div class="footer-group">
             <button class="btn" id="btn-sidebar" title="显示/隐藏侧边栏 (⇧⌘L)">${icons.sidebar(15)}</button>
             <button class="btn" id="btn-toggle-source" title="切换源代码 / 所见即所得 (⌘/)">${icons.code(15)}</button>
+            <button class="btn" id="btn-toggle-read" title="阅读模式（只读，点击不进入编辑）">${icons.read(15)}</button>
           </div>
           <div class="footer-group">
             <span id="stat-words">0 词</span>
@@ -1592,6 +1644,9 @@ function bindEvents(): void {
   document.getElementById("btn-toggle-source")?.addEventListener("click", () => {
     applyMode(state.mode === "source" ? "wysiwyg" : "source");
   });
+  document.getElementById("btn-toggle-read")?.addEventListener("click", () => {
+    applyMode(state.mode === "read" ? "wysiwyg" : "read");
+  });
 
   document.getElementById("export-modal")?.addEventListener("click", (e) => {
     if (e.target === e.currentTarget) closeExportModal();
@@ -1687,6 +1742,7 @@ function bindEvents(): void {
   // Keyboard shortcuts matching Typora
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      closeDiagramLightbox();
       hideContextMenu();
       closeExportModal();
       closePrefsModal();
@@ -1818,6 +1874,7 @@ function bindEvents(): void {
         break;
       case "menu-mode-wysiwyg": applyMode("wysiwyg"); break;
       case "menu-mode-source": applyMode("source"); break;
+      case "menu-mode-read": applyMode(state.mode === "read" ? "wysiwyg" : "read"); break;
       case "menu-zoom-in": adjustFontSize(1); break;
       case "menu-zoom-out": adjustFontSize(-1); break;
       case "menu-zoom-reset": resetFontSize(); break;
@@ -1950,6 +2007,14 @@ function init(): void {
     applyI18nToShell();
     if (disk.theme && disk.theme !== state.theme) applyTheme(disk.theme, false);
     if (disk.mode && disk.mode !== state.mode) applyMode(disk.mode, false);
+    // Restore last opened folder (or recent file's folder) so the Files tab immediately lists local .md files
+    const fallbackFolder =
+      disk.lastFolder ||
+      (disk.recentFiles && disk.recentFiles.length > 0 ? dirName(disk.recentFiles[0]) || "" : "");
+    if (!state.currentFolder && fallbackFolder) {
+      state.currentFolder = fallbackFolder;
+      void refreshFolderTree();
+    }
     if (!state.currentPath && !state.content) {
       if (disk.startupBehavior === "restore") {
         const savedDraft = localStorage.getItem(DRAFT_KEY);

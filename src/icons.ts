@@ -1,6 +1,7 @@
 import {
   Close,
   Code,
+  DocDetail,
   Down,
   Edit,
   ExpandLeft,
@@ -8,6 +9,7 @@ import {
   FileCode,
   FileText,
   FolderOpen,
+  History,
   LeftBar,
   List,
   Picture,
@@ -15,6 +17,8 @@ import {
   Search,
   SettingConfig,
   Theme,
+  ZoomIn,
+  ZoomOut,
 } from "@icon-park/svg";
 
 const base = (size: number) => ({
@@ -43,4 +47,8 @@ export const icons = {
   close: (size = 14) => Close(base(size)),
   right: (size = 12) => Right(base(size)),
   down: (size = 12) => Down(base(size)),
+  read: (size = 15) => DocDetail(base(size)),
+  zoomIn: (size = 15) => ZoomIn(base(size)),
+  zoomOut: (size = 15) => ZoomOut(base(size)),
+  recent: (size = 14) => History(base(size)),
 };

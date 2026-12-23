@@ -166,6 +166,15 @@ export interface RenderResult {
   outline: OutlineItem[];
 }
 
+export function renderInlineMarkdown(source: string): string {
+  const raw = md.renderInline(source);
+  return DOMPurify.sanitize(raw, {
+    USE_PROFILES: { html: true, mathMl: true, svg: true },
+    ADD_TAGS: ["math", "semantics", "mrow", "mi", "mo", "mn", "msup", "msub", "mfrac", "msqrt", "mroot", "mover", "munder", "mtable", "mtr", "mtd", "mtext", "mspace", "annotation"],
+    ADD_ATTR: ["target", "rel", "class", "id", "style", "aria-hidden", "encoding", "xmlns", "display"],
+  });
+}
+
 export function renderMarkdown(source: string): RenderResult {
   const rawHtml = md.render(source);
   const sanitized = DOMPurify.sanitize(rawHtml, {

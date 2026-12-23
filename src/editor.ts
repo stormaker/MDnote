@@ -29,6 +29,7 @@ export class MarkdownEditor {
   private suppressScroll = false;
   private liveCompartment = new Compartment();
   private gutterCompartment = new Compartment();
+  private readOnlyCompartment = new Compartment();
 
   constructor(
     container: HTMLElement,
@@ -44,6 +45,7 @@ export class MarkdownEditor {
       doc: initialDoc,
       extensions: [
         this.gutterCompartment.of(initialWysiwyg ? [] : lineNumbers()),
+        this.readOnlyCompartment.of(EditorState.readOnly.of(false)),
         highlightActiveLine(),
         drawSelection(),
         bracketMatching(),
@@ -89,6 +91,14 @@ export class MarkdownEditor {
       effects: [
         this.liveCompartment.reconfigure(enabled ? wysiwygLivePreview : []),
         this.gutterCompartment.reconfigure(enabled ? [] : lineNumbers()),
+      ],
+    });
+  }
+
+  setReadOnly(readOnly: boolean): void {
+    this.view.dispatch({
+      effects: [
+        this.readOnlyCompartment.reconfigure(EditorState.readOnly.of(readOnly)),
       ],
     });
   }
